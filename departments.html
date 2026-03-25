@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Departments{% endblock %}
+{% block page_title %}Departments{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-sep">/</span>College Structure{% endblock %}
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 320px;gap:22px;align-items:start">
+  <div>
+    {% for g in groups %}
+    <div class="dept-group">
+      <div class="dept-header">
+        <span class="dept-badge">{{ g.dept.code }}</span>
+        <span class="dept-header-title">{{ g.dept.name }}</span>
+        <div class="dept-header-meta">
+          <span><i class="bi bi-people-fill" style="margin-right:3px"></i>{{ g.members|length }}</span>
+          {% if g.hod %}<span class="hod-chip"><i class="bi bi-star-fill"></i>{{ g.hod.name.split(' ')[-1] }}</span>{% else %}<span class="badge badge-muted">No HOD</span>{% endif %}
+          <button class="collapse-btn" data-target="db-{{ g.dept.id }}">▲ Collapse</button>
+        </div>
+      </div>
+      <div id="db-{{ g.dept.id }}" class="dept-body">
+        <div style="padding:10px 18px;background:var(--surface2);border-bottom:1px solid var(--border)">
+          <form method="POST" action="{{ url_for('set_hod', id=g.dept.id) }}" style="display:flex;gap:8px;align-items:center">
+            <label class="form-label" style="margin-bottom:0;white-space:nowrap;font-size:.68rem">HOD:</label>
+            <select name="hod_id" class="form-select" style="max-width:240px;font-size:.82rem;padding:5px 10px">
+              <option value="">— None —</option>
+              {% for m in g.members %}
+              <option value="{{ m.faculty.id }}" {% if g.dept.hod_id==m.faculty.id %}selected{% endif %}>{{ m.faculty.name }}</option>
+              {% endfor %}
+            </select>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-check-lg"></i> Set</button>
+            <a href="{{ url_for('delete_department', id=g.dept.id) }}" class="btn-danger-sm" onclick="return confirm('Delete {{ g.dept.name }}?')"><i class="bi bi-trash3"></i></a>
+          </form>
+        </div>
+        {% if g.members %}
+        <div class="table-responsive">
+          <table class="table">
+            <thead><tr><th>Member</th><th>Designation</th><th>Workload</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for m in g.members %}
+              {% set bc = 'pb-over' if m.status=='Over' else 'pb-under' if m.status=='Under' else 'pb-normal' %}
+              <tr>
+                <td>
+                  {% if g.dept.hod_id==m.faculty.id %}<i class="bi bi-star-fill" style="color:#eab308;font-size:.7rem;margin-right:5px"></i>{% endif %}
+                  <strong>{{ m.faculty.name }}</strong>
+                  <div style="font-size:.7rem;color:var(--text-muted)">{{ m.faculty.email }}</div>
+                </td>
+                <td><span class="badge badge-muted" style="font-size:.62rem">{{ m.faculty.designation }}</span></td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:8px">
+                    <div class="progress" style="width:75px"><div class="pb {{ bc }}" style="width:{{ [m.pct,100]|min }}%"></div></div>
+                    <span style="font-size:.78rem;font-weight:700">{{ m.pct }}%</span>
+                  </div>
+                  <div style="font-size:.68rem;color:var(--text-muted)">{{ m.total_hours }}/{{ m.faculty.max_hours }} hrs</div>
+                </td>
+                <td>
+                  {% if m.status=='Over' %}<span class="badge badge-over"><i class="bi bi-arrow-up-circle-fill"></i> Over</span>
+                  {% elif m.status=='Under' %}<span class="badge badge-under"><i class="bi bi-arrow-down-circle-fill"></i> Under</span>
+                  {% else %}<span class="badge badge-normal"><i class="bi bi-check-circle-fill"></i> Normal</span>{% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}<div class="empty"><i class="bi bi-person-plus"></i>No faculty yet.</div>{% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="card">
+    <div class="card-header"><i class="bi bi-plus-circle-fill" style="color:#22c55e"></i> Add Department</div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('add_department') }}">
+        <div class="form-mb">
+          <label class="form-label">Department Name <span style="color:#ef4444">*</span></label>
+          <input type="text" name="name" class="form-control" required placeholder="e.g. Computer Science"/>
+        </div>
+        <div class="form-mb">
+          <label class="form-label">Short Code <span style="color:#ef4444">*</span></label>
+          <input type="text" name="code" class="form-control" required maxlength="6" placeholder="e.g. CSE"
+                 style="text-transform:uppercase;font-family:'JetBrains Mono',monospace;font-weight:700"/>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block"><i class="bi bi-plus-lg"></i> Add</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block title %}Faculty{% endblock %}
+{% block page_title %}Faculty{% endblock %}
+{% block breadcrumb %}<span class="breadcrumb-sep">/</span>College{% endblock %}
+{% block content %}
+
+<div style="display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:start">
+
+  <!-- Table -->
+  <div class="card">
+    <div class="card-header">
+      <i class="bi bi-people-fill" style="color:#6366f1"></i>
+      Faculty Members
+      <span class="badge badge-muted" style="margin-left:auto;font-size:.62rem">{{ faculty_data|length }}</span>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table">
+          <thead>
+            <tr><th>Name</th><th>Dept</th><th>Designation</th><th>Skills</th><th>Workload</th><th>Status</th><th></th></tr>
+          </thead>
+          <tbody>
+            {% for row in faculty_data %}
+            {% set bc = 'pb-over' if row.status=='Over' else 'pb-under' if row.status=='Under' else 'pb-normal' %}
+            <tr>
+              <td>
+                <div style="font-weight:600">{{ row.faculty.name }}</div>
+                <div style="font-size:.7rem;color:var(--text-muted)">{{ row.faculty.email }}</div>
+              </td>
+              <td><span class="badge badge-info" style="font-size:.6rem">{{ row.faculty.department.code }}</span></td>
+              <td><span style="font-size:.78rem;color:var(--text-muted)">{{ row.faculty.designation }}</span></td>
+              <td>
+                {% if row.faculty.skills %}
+                <div style="display:flex;gap:4px;flex-wrap:wrap;max-width:200px">
+                  {% for sk in row.faculty.skills.split(',')[:3] %}
+                  <span class="skill-chip">{{ sk.strip() }}</span>
+                  {% endfor %}
+                  {% if row.faculty.skills.split(',')|length > 3 %}
+                  <span class="skill-chip skill-chip-more">+{{ row.faculty.skills.split(',')|length - 3 }}</span>
+                  {% endif %}
+                </div>
+                {% else %}
+                <span style="color:var(--text-subtle);font-size:.76rem">—</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:8px;min-width:110px">
+                  <div class="progress" style="flex:1">
+                    <div class="pb {{ bc }}" style="width:{{ [row.pct,100]|min }}%"></div>
+                  </div>
+                  <span style="font-size:.78rem;font-weight:700;min-width:34px">{{ row.pct }}%</span>
+                </div>
+                <div style="font-size:.66rem;color:var(--text-muted)">{{ row.total_hours }}/{{ row.faculty.max_hours }}h</div>
+              </td>
+              <td>
+                {% if row.status=='Over' %}<span class="badge badge-over"><i class="bi bi-arrow-up-circle-fill"></i> Over</span>
+                {% elif row.status=='Under' %}<span class="badge badge-under"><i class="bi bi-arrow-down-circle-fill"></i> Under</span>
+                {% else %}<span class="badge badge-normal"><i class="bi bi-check-circle-fill"></i> Normal</span>
+                {% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('delete_faculty', id=row.faculty.id) }}" class="btn-danger-sm"
+                   onclick="return confirm('Delete {{ row.faculty.name }}?')">
+                  <i class="bi bi-trash3"></i>
+                </a>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7"><div class="empty"><i class="bi bi-people"></i>No faculty yet.</div></td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Form -->
+  <div class="card">
+    <div class="card-header">
+      <i class="bi bi-person-plus-fill" style="color:#22c55e"></i> Add Faculty Member
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('add_faculty') }}"
+        <div class="form-mb">
+          <label class="form-label">Full Name <span style="color:#ef4444">*</span></label>
+          <input type="text" name="name" class="form-control" required placeholder="Dr. Jane Smith"/>
+        </div>
+        <div class="form-mb">
+          <label class="form-label">Email <span style="color:#ef4444">*</span></label>
+          <input type="email" name="email" class="form-control" required placeholder="jane@college.edu"/>
+        </div>
+        <div class="form-mb">
+          <label class="form-label">Designation <span style="color:#ef4444">*</span></label>
+          <select name="designation" class="form-select" required>
+            <option value="">Select…</option>
+            <option>Professor</option>
+            <option>Associate Professor</option>
+            <option>Assistant Professor</option>
+            <option>Lecturer</option>
+          </select>
+        </div>
+        <div class="form-mb">
+          <label class="form-label">Department <span style="color:#ef4444">*</span></label>
+          <select name="department_id" class="form-select" required>
+            <option value="">Select…</option>
+            {% for d in departments %}
+            <option value="{{ d.id }}">{{ d.code }} — {{ d.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-mb">
+          <label class="form-label">Skills <span style="color:var(--text-muted);font-weight:400;text-transform:none;letter-spacing:0">(comma-separated)</span></label>
+          <input type="text" name="skills" class="form-control" placeholder="e.g. DBMS, OS, Networks"/>
+          <div style="font-size:.68rem;color:var(--text-subtle);margin-top:4px">Used by recommendation engine</div>
+        </div>
+        <div class="form-mb">
+          <label class="form-label">Max Weekly Hours</label>
+          <input type="number" name="max_hours" class="form-control" value="20" min="1" max="40" step="0.5"/>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">
+          <i class="bi bi-plus-lg"></i> Add Faculty
+        </button>
+      </form>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
